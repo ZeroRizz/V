@@ -1,127 +1,334 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Trevor Yates | Tech & Gaming</title>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Yates — Arcade • Rice</title>
 
-<style>
-body {
-    margin: 0;
-    font-family: system-ui, -apple-system, sans-serif;
-    background: #0f0f14;
-    color: #e4e4e7;
-}
+  <!-- Pixel / arcade font -->
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
 
-header {
-    padding: 60px 20px;
-    text-align: center;
-    background: linear-gradient(135deg, #1e1e2f, #14141f);
-}
+  <style>
+    :root{
+      --bg-1: #071025; /* deep navy */
+      --bg-2: #0f1226; /* slightly lighter */
+      --accent: #7ee7ff; /* cyan */
+      --accent-2: #ff6bcb; /* magenta */
+      --neon: 0 0 18px rgba(126,231,255,0.14), 0 0 40px rgba(126,231,255,0.06);
+      --glass: rgba(255,255,255,0.03);
+      --glass-2: rgba(255,255,255,0.02);
+      --card: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+      --snap-ease: cubic-bezier(.2,.9,.23,1);
+    }
 
-h1 {
-    margin: 0;
-    font-size: 2.5rem;
-}
+    /* reset */
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,'Helvetica Neue',Arial}
+    body{
+      background: radial-gradient(1200px 600px at 10% 10%, rgba(126,231,255,0.04), transparent),
+                  radial-gradient(800px 400px at 90% 90%, rgba(255,107,203,0.03), transparent),
+                  linear-gradient(180deg,var(--bg-1),var(--bg-2));
+      color:#dfe8f2;
+      -webkit-font-smoothing:antialiased;
+      overflow:hidden;
+    }
 
-.subtitle {
-    color: #a1a1aa;
-    margin-top: 10px;
-}
+    /* topbar */
+    .bar{
+      position:fixed;left:0;right:0;top:0;height:64px;display:flex;align-items:center;gap:16px;padding:0 20px;z-index:50;
+      background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.00));backdrop-filter: blur(6px);
+      border-bottom:1px solid rgba(255,255,255,0.03);
+    }
 
-section {
-    max-width: 900px;
-    margin: auto;
-    padding: 60px 20px;
-}
+    .logo{
+      display:flex;align-items:center;gap:12px;font-weight:800;font-family:'Press Start 2P',monospace;font-size:12px;color:var(--accent);
+      text-transform:uppercase;letter-spacing:1px
+    }
+    .logo .dot{width:10px;height:10px;background:var(--accent);border-radius:2px;box-shadow:var(--neon)}
 
-h2 {
-    border-bottom: 1px solid #2a2a35;
-    padding-bottom: 10px;
-    margin-bottom: 30px;
-}
+    .controls{margin-left:auto;display:flex;gap:10px;align-items:center}
 
-.card {
-    background: #1a1a24;
-    padding: 20px;
-    border-radius: 12px;
-    margin-bottom: 20px;
-    transition: 0.2s ease;
-}
+    /* arcade nav */
+    .nav{
+      position:fixed;left:18px;top:88px;width:200px;display:flex;flex-direction:column;gap:14px;z-index:40
+    }
 
-.card:hover {
-    transform: translateY(-3px);
-    background: #202030;
-}
+    .cabinet{
+      background: linear-gradient(180deg,#0b0b11,#141322);padding:14px;border-radius:12px;border:1px solid rgba(255,255,255,0.03);box-shadow:0 8px 30px rgba(2,6,23,0.7);
+      width:200px;color:#cfeff8
+    }
+    .cabinet h3{margin:0;font-family:'Press Start 2P',monospace;font-size:12px;color:var(--accent)}
+    .buttons{display:flex;gap:10px;margin-top:12px}
+    .btn-arc{
+      width:44px;height:44px;border-radius:50%;display:inline-grid;place-items:center;font-weight:800;color:#061018;border:0;cursor:pointer;transition:transform .12s var(--snap-ease), box-shadow .12s linear;
+      box-shadow:0 6px 18px rgba(2,6,23,0.7), inset 0 -6px 18px rgba(0,0,0,0.3);
+    }
+    .btn-arc:active{transform:translateY(2px) scale(.98)}
+    .btn-a{background:linear-gradient(180deg,var(--accent),#45c6e0);box-shadow:0 0 18px rgba(126,231,255,0.18)}
+    .btn-b{background:linear-gradient(180deg,var(--accent-2),#ff4fa6);box-shadow:0 0 18px rgba(255,107,203,0.18)}
 
-a {
-    color: #4f8cff;
-    text-decoration: none;
-}
+    /* main viewport */
+    .viewport{position:absolute;inset:0;padding:96px 40px 40px 260px;overflow:hidden}
 
-footer {
-    text-align: center;
-    padding: 40px;
-    font-size: 0.9rem;
-    color: #71717a;
-}
-</style>
+    /* floating particle layer */
+    .particles{position:absolute;inset:0;pointer-events:none}
+    .particle{position:absolute;width:6px;height:6px;border-radius:2px;background:linear-gradient(180deg,var(--accent),transparent);opacity:.08}
+
+    /* window cards */
+    .grid{position:relative;width:100%;height:100%}
+    .window{
+      position:absolute;min-width:260px;width:340px;min-height:140px;padding:10px;border-radius:10px;background:var(--card);border:1px solid rgba(255,255,255,0.04);
+      box-shadow:0 16px 40px rgba(2,6,23,0.55);backdrop-filter: blur(6px);transition:transform .35s var(--snap-ease), box-shadow .2s ease, opacity .3s ease;cursor:grab;overflow:hidden
+    }
+    .window:active{cursor:grabbing}
+    .window .title{display:flex;align-items:center;gap:8px;padding:6px 8px;font-weight:700}
+    .window .title .kebab{width:10px;height:10px;border-radius:2px;background:linear-gradient(180deg,#fff2,#fff0);opacity:.8}
+
+    .window .body{padding:10px;font-size:13px;line-height:1.4;color:#dbeefe}
+
+    /* arcade list inside a window */
+    .list{display:flex;flex-direction:column;gap:8px}
+    .chip{padding:8px;border-radius:8px;background:linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0.00));border:1px solid rgba(255,255,255,0.02);display:flex;justify-content:space-between;align-items:center}
+
+    /* snap animation helpers */
+    .snap-in{transform:translateY(8px) scale(.98);opacity:0}
+    .focus{box-shadow:0 26px 60px rgba(2,6,23,0.8), 0 0 32px rgba(126,231,255,0.06);transform:translateY(-6px) scale(1.02)}
+
+    /* accent highlights */
+    .accent-line{height:3px;background:linear-gradient(90deg,var(--accent),var(--accent-2));border-radius:6px;margin-top:8px}
+
+    /* tilt / rice cursors */
+    .cursor-tilt{transform:skewY(-2deg) translateZ(0)}
+
+    /* HUD */
+    .hud{position:fixed;right:20px;bottom:20px;padding:12px 16px;border-radius:12px;background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.00));border:1px solid rgba(255,255,255,0.03);backdrop-filter:blur(6px)}
+    .hud button{background:transparent;border:1px solid rgba(255,255,255,0.04);padding:8px 10px;border-radius:8px;color:var(--accent);cursor:pointer}
+
+    /* small responsive */
+    @media (max-width:900px){
+      .nav{display:none}
+      .viewport{padding-left:20px}
+    }
+
+    /* subtle scanlines / CRT feel */
+    .scanlines:after{content:"";position:absolute;inset:0;pointer-events:none;background-image:linear-gradient(rgba(255,255,255,0.01) 1px, transparent 1px);background-size:100% 4px;mix-blend-mode:overlay;opacity:.06}
+  </style>
 </head>
+<body class="scanlines">
 
-<body>
+  <div class="bar">
+    <div class="logo"><div class="dot"></div>YATES</div>
 
-<header>
-    <h1>Trevor Yates</h1>
-    <div class="subtitle">Tech • Linux • Gaming • Tinkering</div>
-</header>
+    <div style="margin-left:20px;color:#9fbfd4;font-size:12px">arcade rice • hyprland vibes</div>
 
-<section>
-    <h2>About Me</h2>
-    <p>
-        I like figuring things out. Whether it's fixing Android boot issues, 
-        running Linux, modding Minecraft, or building servers, 
-        I enjoy breaking stuff and making it work again.
-    </p>
-</section>
-
-<section>
-    <h2>Projects</h2>
-
-    <div class="card">
-        <h3>Minecraft Server Setup</h3>
-        <p>Cross-play Java & Bedrock server with mods and performance tuning.</p>
+    <div class="controls">
+      <button id="tileBtn" title="Tile windows">Tile</button>
+      <button id="shuffleBtn" title="Scatter windows">Scatter</button>
     </div>
+  </div>
 
-    <div class="card">
-        <h3>Android Rooting & Recovery</h3>
-        <p>Bootloader unlocking, firmware flashing, and custom ROM experimentation.</p>
+  <div class="nav">
+    <div class="cabinet">
+      <h3>Arcade Cabinet</h3>
+      <div style="font-size:11px;color:#9fbfd4;margin-top:6px">Quick actions</div>
+      <div class="buttons">
+        <button class="btn-arc btn-a" data-action="open" data-target="about">A</button>
+        <button class="btn-arc btn-b" data-action="open" data-target="projects">B</button>
+      </div>
+      <div class="accent-line"></div>
+      <div style="font-size:11px;color:#9fbfd4;margin-top:8px">Drag windows — they snap to grid</div>
     </div>
+  </div>
 
-    <div class="card">
-        <h3>Linux Customization</h3>
-        <p>Omarchy setup, scripting, performance tweaks, and clean desktop workflows.</p>
+  <main class="viewport">
+    <div class="particles" id="particles"></div>
+    <div class="grid" id="grid">
+
+      <div class="window" id="about" style="left:40px;top:24px">
+        <div class="title"><div class="kebab"></div><div>About</div></div>
+        <div class="body">
+          <div class="list">
+            <div class="chip">Name: <strong>Trevor "Yates"</strong></div>
+            <div class="chip">Interests: Linux rice, modding, servers, Elden Ring</div>
+            <div class="chip">Setup: Arch-like aesthetics, Hyprland-inspired snap</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="window" id="projects" style="left:420px;top:34px">
+        <div class="title"><div class="kebab"></div><div>Projects</div></div>
+        <div class="body">
+          <div class="list">
+            <div class="chip">Minecraft Server — Java + Bedrock bridge</div>
+            <div class="chip">Android rescue & custom ROM experiments</div>
+            <div class="chip">Scripts & utilities — dotfiles coming soon</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="window" id="games" style="left:760px;top:120px">
+        <div class="title"><div class="kebab"></div><div>Games</div></div>
+        <div class="body">
+          <div class="list">
+            <div class="chip">Elden Ring — build testing</div>
+            <div class="chip">Minecraft — mods & performance</div>
+          </div>
+        </div>
+      </div>
+
     </div>
+  </main>
 
-</section>
+  <div class="hud">
+    <button id="addWin">+ New Window</button>
+  </div>
 
-<section>
-    <h2>Games I Play</h2>
+  <script>
+    /* -------------------- helpers -------------------- */
+    const rand = (a,b)=> Math.random()*(b-a)+a
 
-    <div class="card">
-        <h3>Elden Ring</h3>
-        <p>Build testing, PvE, and mod experimentation.</p>
-    </div>
+    /* particles */
+    const particles = document.getElementById('particles')
+    for(let i=0;i<28;i++){
+      const p = document.createElement('div');p.className='particle';
+      p.style.left = rand(0,100)+'%';p.style.top = rand(0,100)+'%';
+      p.style.opacity = String(rand(0.02,0.12));
+      const size = rand(2,10);p.style.width = p.style.height = size+'px';
+      particles.appendChild(p)
+    }
 
-    <div class="card">
-        <h3>Minecraft</h3>
-        <p>Fabric mods, performance tuning, server hosting.</p>
-    </div>
+    /* drag & snap system */
+    const grid = document.getElementById('grid')
+    const cols = 12
+    const rows = 6
+    function gridPosFromCoord(x,y){
+      const rect = grid.getBoundingClientRect()
+      const cellW = rect.width/cols;const cellH = rect.height/rows
+      const col = Math.max(0,Math.min(cols-1, Math.floor((x-rect.left)/cellW)))
+      const row = Math.max(0,Math.min(rows-1, Math.floor((y-rect.top)/cellH)))
+      return {col,row,cellW,cellH,rect}
+    }
 
-</section>
+    function snapTo(elem,col,row){
+      const {cellW,cellH,rect} = gridPosFromCoord(rectCenterX(rect), rectCenterY(rect)) // dummy to get latest sizes
+      const left = Math.round(col*cellW + 12)
+      const top = Math.round(row*cellH + 12)
+      elem.style.transition = 'transform .42s var(--snap-ease), left .32s var(--snap-ease), top .32s var(--snap-ease)'
+      elem.style.left = left+'px'; elem.style.top = top+'px';
+      requestAnimationFrame(()=> elem.classList.add('focus'))
+      setTimeout(()=>elem.classList.remove('focus'),420)
+    }
 
-<footer>
-    © 2026 Trevor Yates • Built with GitHub Pages
-</footer>
+    function rectCenterX(r){return r.left + r.width/2}
+    function rectCenterY(r){return r.top + r.height/2}
 
+    // make windows draggable and snappable
+    function makeDraggable(win){
+      let isDown=false, startX, startY, origX, origY
+      const onDown = (e)=>{
+        isDown=true;win.classList.add('dragging');
+        startX = e.clientX; startY = e.clientY;
+        origX = parseFloat(win.style.left) || win.getBoundingClientRect().left
+        origY = parseFloat(win.style.top) || win.getBoundingClientRect().top
+        win.style.transition='none'
+      }
+      const onMove = (e)=>{
+        if(!isDown) return
+        const dx = e.clientX-startX, dy = e.clientY-startY
+        win.style.left = (origX + dx) + 'px'
+        win.style.top = (origY + dy) + 'px'
+      }
+      const onUp = (e)=>{
+        if(!isDown) return
+        isDown=false;win.classList.remove('dragging')
+        // snap to nearest cell
+        const centerX = e.clientX; const centerY = e.clientY
+        const {col,row} = gridPosFromCoord(centerX, centerY)
+        // clamp so windows don't overflow - simple approach
+        snapTo(win, Math.min(cols-2,col), Math.min(rows-2,row))
+      }
+
+      win.querySelector('.title').addEventListener('pointerdown', onDown)
+      window.addEventListener('pointermove', onMove);
+      window.addEventListener('pointerup', onUp);
+
+      // focus on click
+      win.addEventListener('pointerdown', ()=>{
+        // raise z
+        document.querySelectorAll('.window').forEach(w=>w.style.zIndex=20)
+        win.style.zIndex = 60
+      })
+    }
+
+    // initial make draggable
+    document.querySelectorAll('.window').forEach(makeDraggable)
+
+    // arcade cabinet buttons
+    document.querySelectorAll('.btn-arc').forEach(b=>b.addEventListener('click', e=>{
+      const target = document.getElementById(b.dataset.target)
+      if(!target)return
+      // small pop + focus
+      target.classList.add('snap-in')
+      setTimeout(()=>{target.classList.remove('snap-in'); target.style.zIndex=80; target.classList.add('focus');setTimeout(()=>target.classList.remove('focus'),420)},40)
+    }))
+
+    // add new window button
+    document.getElementById('addWin').addEventListener('click', ()=>{
+      const win = document.createElement('div');win.className='window snap-in';
+      const id = 'w'+Date.now();win.id=id
+      win.style.left = rand(100,720)+'px';win.style.top = rand(80,340)+'px';
+      win.innerHTML = `<div class="title"><div class="kebab"></div><div>New Window</div></div><div class="body">This is a fresh tile. Drag me around to snap.</div>`
+      grid.appendChild(win);makeDraggable(win)
+      setTimeout(()=>win.classList.remove('snap-in'),80)
+    })
+
+    // tile & scatter
+    document.getElementById('tileBtn').addEventListener('click', ()=>{
+      const wins = Array.from(document.querySelectorAll('.window'))
+      const colsNow = Math.min(4, wins.length)
+      const rowsNow = Math.ceil(wins.length/colsNow)
+      const rect = grid.getBoundingClientRect();
+      const cellW = rect.width/colsNow; const cellH = rect.height/rowsNow
+      wins.forEach((w,i)=>{
+        const c = i % colsNow; const r = Math.floor(i/colsNow)
+        w.style.left = Math.round( c * cellW + 12 ) + 'px'
+        w.style.top  = Math.round( r * cellH + 12 ) + 'px'
+        w.style.width = Math.round(cellW - 24)+'px'
+      })
+    })
+
+    document.getElementById('shuffleBtn').addEventListener('click', ()=>{
+      document.querySelectorAll('.window').forEach(w=>{
+        w.style.left = rand(20, grid.clientWidth-380)+'px'
+        w.style.top = rand(20, grid.clientHeight-220)+'px'
+      })
+    })
+
+    // small keyboard shortcuts (A opens About, B opens Projects)
+    window.addEventListener('keydown', (e)=>{
+      if(e.key.toLowerCase()==='a'){document.getElementById('about').classList.add('focus');setTimeout(()=>document.getElementById('about').classList.remove('focus'),420)}
+      if(e.key.toLowerCase()==='b'){document.getElementById('projects').classList.add('focus');setTimeout(()=>document.getElementById('projects').classList.remove('focus'),420)}
+      if(e.key === 't') document.getElementById('tileBtn').click()
+    })
+
+    // small entrance animation
+    document.querySelectorAll('.window').forEach((w,i)=>{w.style.opacity=0; setTimeout(()=>{w.style.opacity=1;w.classList.add('focus'); setTimeout(()=>w.classList.remove('focus'),420)}, 90*i)})
+
+    // make sure windows can't get lost on resize
+    window.addEventListener('resize', ()=>{/* noop for now */})
+
+    // personalization helpers: quick config
+    window.siteConfig = {
+      setName(n){document.querySelector('.logo').childNodes[2].textContent = n}
+    }
+
+    // expose little aesthetic toggle for a 'rice' effect
+    let riceOn = true
+    function toggleRice(){
+      riceOn = !riceOn
+      document.body.style.filter = riceOn? 'none' : 'grayscale(.2)'
+    }
+
+  </script>
 </body>
 </html>
